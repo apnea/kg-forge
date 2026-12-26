@@ -1,0 +1,14 @@
+# Component template (ADR-0001). Declares how the component executes; the
+# trial decides where it sits in the stage list and which params to pass.
+component: gliner-ner
+description: GLiNER zero-shot NER, our entity types as labels
+kind: job
+image: kgp/gliner:0.1.0
+script: ner.py
+warmup: warmup.py
+volumes:
+  - "kgp_hf_cache:/hf_cache"   # HuggingFace weights, downloaded once into the volume
+consumes: []
+emits: [entity]
+origin: kg-pilot src/kgp/registry.py (code lives in kg-pilot stacks/gliner) at 2bdf7ec
+status: preserved   # declaration only; the reference trial ports this component's code

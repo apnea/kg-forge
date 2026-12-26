@@ -1,0 +1,17 @@
+# Component template (ADR-0001): preserved for revival, never rebuilt now
+# (map, Out of scope). kg-pilot time-boxed this image; its install remains
+# fragile (Python 3.7 / torch 1.6 / AllenNLP 1.1) — see images/dygiepp/ATTEMPT.md.
+component: dygiepp
+description: DyGIE++ SciERC model; joint entity and relation extraction in one pass
+kind: job
+image: kgp/dygiepp:0.1.0
+script: extract.py
+consumes: []
+emits: [entity, relation]   # the mixed-output stage the contract allows
+params:
+  # Reachable from a trial: model / dataset / label_map / max_tokens
+  model: /opt/models/scierc.tar.gz
+  dataset: scierc
+  label_map: label_map.json
+origin: kg-pilot src/kgp/registry.py (code lives in kg-pilot stacks/dygiepp) at 2bdf7ec
+status: preserved

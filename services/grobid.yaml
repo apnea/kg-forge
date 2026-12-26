@@ -1,0 +1,28 @@
+# Long-lived service template (ADR-0001): the operator starts it, the runner
+# only health-checks services a trial names. Nothing requires this service
+# unless a trial uses it.
+service: grobid
+description: >
+  GROBID PDF parser: one PDF over HTTP, TEI XML out. Sentence segmentation
+  needs segmentSentences=1 on every request (services README, kg-pilot).
+image: grobid/grobid:0.9.1-crf
+container_name: forge-grobid
+restart: unless-stopped
+ports:
+  # Published on loopback only: the forge is the only client.
+  - "127.0.0.1:8070:8070"
+environment:
+  # The image sets no JVM heap, so it would take a quarter of host RAM.
+  # Upstream recommends 4 GB full-text, 6-8 GB parallel batches.
+  JAVA_OPTS: -Xmx8g
+ulimits:
+  # No core dumps when the native PDF parser crashes (upstream recommendation).
+  core: 0
+healthcheck:
+  # 200 once the models are loaded, 503 before that.
+  url: http://localhost:8070/api/isalive
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 120s
+origin: kg-pilot docker-compose.yml (grobid) at 2bdf7ec

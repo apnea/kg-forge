@@ -44,3 +44,23 @@ Verification at extraction: 34/34 tests pass (`PYTHONPATH=contract uv run
 Not brought: `schema/guidelines.md` (the marking guide — evaluation side, map
 fog) and `text/*.tei.xml` (raw GROBID output, re-derivable from the PDFs;
 only the contract's `sentences.json` stored form matters here).
+
+## Container catalog (ticket "Container catalog: services and job images as revivable templates")
+
+| Forge path | Origin (kg-pilot) | Changes |
+|---|---|---|
+| `services/grobid.yaml` | `docker-compose.yml` (grobid service) | re-expressed as a service template per ADR-0001; container renamed `forge-grobid`; the `.env` port indirection collapsed to fixed loopback ports (a trial overrides host/port); operational comments (heap sizing, core dumps, `segmentSentences=1`) carried forward |
+| `services/corenlp.yaml` | `docker-compose.yml` (corenlp service) | same; adds a `build:` pointer to the preserved recipe |
+| `components/coreferee/component.yaml` | `src/kgp/registry.py` (coreferee) | re-expressed as a component template; role vocabulary (`fills`/`reads`) translated to record types (`emits`/`consumes`); `status: preserved` — code still lives in kg-pilot `stacks/gliner` |
+| `components/gliner-ner/component.yaml` | `src/kgp/registry.py` (gliner-ner) | same |
+| `components/gliner-relex/component.yaml` | `src/kgp/registry.py` (gliner-relex) | same |
+| `components/dygiepp/component.yaml` | `src/kgp/registry.py` (dygiepp) | same; its stack defaults (model, dataset, label map) surfaced as params; preserved, never rebuilt |
+| `components/openie/component.yaml` | `src/kgp/registry.py` (openie) + `src/kgp/services.py` | same; kind `service`, bound to the corenlp template instead of a hardcoded localhost URL |
+| `images/corenlp/` (Dockerfile, checksums.txt) | `images/corenlp/` | unchanged — jars pinned by sha256 |
+| `images/gliner/` (Dockerfile, dockerignore, requirements) | `images/gliner/` | unchanged |
+| `images/dygiepp/` (Dockerfile, ATTEMPT.md) | `images/dygiepp/` | unchanged — the failure record kept with the recipe |
+
+Note: image tags stay `kgp/...` because those tags name images that exist on
+this host; retagging to `forge/...` is a one-line change per template if
+wanted. The five components are declarations only — porting GLiNER-stack code
+is the reference trial's job; dygiepp/openie stay preserved indefinitely.

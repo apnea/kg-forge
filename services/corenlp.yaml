@@ -1,0 +1,23 @@
+# Long-lived service template (ADR-0001): the operator starts it, the runner
+# only health-checks services a trial names. Nothing requires this service
+# unless a trial uses it.
+service: corenlp
+description: >
+  Stanford CoreNLP 4.6.0 server with English models; one sentence in, OpenIE
+  triples out. Its spans are token positions and its JSON carries no
+  confidence, so the client maps offsets and leaves score null.
+image: kgp/corenlp:4.6.0
+container_name: forge-corenlp
+restart: unless-stopped
+ports:
+  # Published on loopback only: the forge is the only client.
+  - "127.0.0.1:9000:9000"
+healthcheck:
+  # 200 once every preloaded annotator is in memory.
+  url: http://localhost:9000/ready
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 120s
+build: images/corenlp   # recipe: every jar pinned by sha256, checksums.txt alongside
+origin: kg-pilot docker-compose.yml (corenlp) + images/corenlp at 2bdf7ec
