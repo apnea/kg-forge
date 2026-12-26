@@ -448,3 +448,15 @@ def test_section_name_lookup(doc):
     assert c.section_name(doc, "SEC1") == "Introduction"
     assert c.section_name(doc, "NOPE") is None
     assert c.section_name(doc, None) is None
+
+
+# ------------------------------------------------------------------ version
+
+
+def test_version_constant_matches_the_version_file():
+    """The runner hashes ``__version__`` into cache keys: a stale constant
+    silently changes what a cache entry means."""
+    version_file = os.path.join(os.path.dirname(__file__), os.pardir, "VERSION")
+    with open(version_file, encoding="utf-8") as handle:
+        declared = handle.read().strip()
+    assert c.__version__ == declared

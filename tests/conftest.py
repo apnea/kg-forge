@@ -12,6 +12,7 @@ their real scripts as subprocesses, exactly as a run would.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -243,6 +244,18 @@ def _copy_tree(source: Path, target: Path) -> bool:
         ignore=shutil.ignore_patterns("__pycache__", ".ruff_cache", ".pytest_cache"),
     )
     return True
+
+
+@pytest.fixture(autouse=True)
+def no_real_docker(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Point ``DOCKER_HOST`` at a socket that does not exist, so an
+    accidental call to the real daemon fails loudly instead of touching
+    this host: on 2026-12-26 a service-lifecycle test started a real
+    container that collided with a running service on port 9000. Set
+    ``FORGE_TESTS_REAL_DOCKER=1`` to opt out."""
+    if os.environ.get("FORGE_TESTS_REAL_DOCKER"):
+        return
+    monkeypatch.setenv("DOCKER_HOST", "unix:///nonexistent-forge-tests.sock")
 
 
 @pytest.fixture

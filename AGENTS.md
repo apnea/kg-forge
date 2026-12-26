@@ -1,5 +1,13 @@
 # kg-forge
 
+## Checks
+
+`make check` runs everything that must pass: `uv run pytest` (contract and runner tests) and ruff. Run it after code changes.
+
+## Reference: kg-pilot
+
+`~/src/kg-pilot` is the read-only reference this repo was extracted from; never write into it. Harness modules live in `src/kgp/`, component code in `stacks/<name>/`, experiment configs in `experiments/*.yaml`.
+
 ## Agent skills
 
 ### Issue tracker
