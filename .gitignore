@@ -1,0 +1,33 @@
+# Corpus text and everything derived from it. Never commit these.
+corpus/
+standin/*.pdf
+text/
+out/
+cache/
+*.tei.xml
+*.sentences.json
+*.assertions.jsonl
+*.assertions.parquet
+*.triples.parquet
+# ...except synthetic test fixtures, which contain no corpus text
+!**/tests/fixtures/*
+
+# Model weights and download caches
+hf_cache/
+models/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Local configuration and keys
+.env
+*.key
+
+.opencode
