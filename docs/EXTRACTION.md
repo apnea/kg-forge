@@ -13,7 +13,7 @@ Source: `~/src/kg-pilot` at commit `2bdf7ec` (2026-12-26).
 | `contract/README.md` | `contract/README.md` | `paper_id`→`doc_id`; experiment/stack vocabulary→trial; forge header with extraction + version note; sections 5 and 9 marked inherited (composition model supersedes their shape, ADR-0001) |
 | `contract/VERSION` | `contract/VERSION` | 1.2.0 → 2.0.0 (breaking field rename, ADR-0002) |
 | `contract/pyproject.toml` | `contract/pyproject.toml` | package name `kgp-contract`→`forge-contract`; wheel package `forge_contract`; description |
-| `contract/forge_contract/__init__.py` | `contract/kgp_contract/__init__.py` | package rename |
+| `contract/forge_contract/__init__.py` | `contract/kgp_contract/__init__.py` | package rename; `__version__` now reads 2.0.0 (the extraction had left the 1.2.0 constant; fixed with the runner port, which hashes it into cache keys) |
 | `contract/forge_contract/assertions.py` | `contract/kgp_contract/assertions.py` | `paper_id`→`doc_id` (row keys, helpers, docs) |
 | `contract/forge_contract/canon.py` | `contract/kgp_contract/canon.py` | package rename only |
 | `contract/forge_contract/cli.py` | `contract/kgp_contract/cli.py` | package rename; help text |
@@ -64,3 +64,31 @@ Note: image tags stay `kgp/...` because those tags name images that exist on
 this host; retagging to `forge/...` is a one-line change per template if
 wanted. The five components are declarations only — porting GLiNER-stack code
 is the reference trial's job; dygiepp/openie stay preserved indefinitely.
+
+## The runner (ticket "Runner core: config-driven trial execution with cache")
+
+| Forge path | Origin (kg-pilot) | Changes |
+|---|---|---|
+| `src/forge/errors.py` | `src/kgp/errors.py` | package rename only |
+| `src/forge/paths.py` | `src/kgp/paths.py` | rewritten for the ADR-0003 layout: root markers components/services/trials, `corpus/<name>/`, `trials/<name>/`, results and index paths |
+| `src/forge/cache.py` | `src/kgp/cache.py` | + `every_file` (the corpus walk), `trial_digest` (the trial hash, ADR-0003); the harness hash covers `src/forge/*.py` |
+| `src/forge/docker.py` | `src/kgp/docker.py` | container names `forge-…`; + `container_status` and `detach` for the service lifecycle |
+| `src/forge/gpu.py` | `src/kgp/gpu.py` | thread renamed only |
+| `src/forge/report.py` | `src/kgp/report.py` | `paper_id`→`doc_id`; document-word reserved keys for the future evaluation reader |
+| `src/forge/component.py` | `src/kgp/registry.py` | the Python registry replaced by `component.yaml` discovery (inventory hardcode 1); params defaults, kinds, consumes/emits validated against the contract's record types |
+| `src/forge/service.py` | `src/kgp/services.py` + `docker-compose.yml` | no client classes (component code owns clients); template loading, endpoint/health derivation, and the operator's `forge services up/stop/status` |
+| `src/forge/trial.py` | `src/kgp/experiments.py` | the fixed role vocabulary replaced by stage lists with stage-name reads (inventory hardcode 2); settings from a closed set |
+| `src/forge/stage.py` | `src/kgp/stage.py` | `SERVICE_RUNNERS` and the localhost CoreNLP replaced by one invocation convention for all three kinds (ADR-0004, inventory hardcode 3); upstream staged per consumed record type |
+| `src/forge/run.py` | `src/kgp/run.py` | trial orchestration; + the trial hash stamped on report and cache metadata, `results/summary.json`, generated `trials/index.json`; JSONL aggregates replace parquet |
+| `src/forge/warmup.py` | `src/kgp/warmup.py` | discovery-based (no registry); models read from trial files; `paper_id`→`doc_id` |
+| `src/forge/cli.py` | `src/kgp/cli.py` | subcommands `run`, `warmup`, `services`, `images`, `index`; no parse/graph commands |
+| `pyproject.toml` | `pyproject.toml` | package `kg-forge`, script `forge`; dependencies trimmed to forge-contract + pyyaml (pandas, pyarrow, networkx, kglab, openpyxl, requests not ported) |
+| `tests/` | `tests/test_harness_*.py`, `tests/conftest.py` | adapted to the forge fixture: job stages via a fake Docker client, service/host stages running their real scripts |
+
+Not brought from the runner: `parse.py` and `tei.py` (parse is a component
+and arrives when a trial needs raw PDFs — the stand-in corpus is already
+parsed), `graph.py`/`canonical.py` (KG export shapes, map fog), `tables.py`
+(parquet aggregation, with the evaluation), `evaluation/` (map fog),
+`openie.py`/`rules.py` (the openie component's own code; the component stays
+`status: preserved` and its glue will move into `components/openie/code/`
+when revived).

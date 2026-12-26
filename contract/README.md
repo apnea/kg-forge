@@ -7,9 +7,10 @@ Python 3.8+. Use it. Do not re-implement it.
 
 Extracted from kg-pilot's contract (v1.2.0) per its extraction ticket, with
 `paper_id` renamed to `doc_id` and the package renamed to `forge-contract`;
-the file format takes 2.0.0 (ADR-0002 in the forge repo). Sections marked
-_ inherited _ describe kg-pilot's harness conventions that the forge's runner
-port finalizes; the composition model they must meet is ADR-0001.
+the file format takes 2.0.0 (ADR-0002 in the forge repo). Sections 5, 6, 8
+and 9 describe the forge's runner: ported from kg-pilot's harness, meeting
+the composition model of ADR-0001 (stages in trials, no roles, one
+invocation convention — see ADR-0004).
 
 Version is in `VERSION`. Adding an optional field or a record type is a minor
 bump. Changing or removing a field is a major bump. Nothing downstream is
@@ -155,30 +156,46 @@ NFKC, case fold, non-alphanumerics to one space. `AliasTable.key(mention)`
 gives the identity of a mention and follows chains. Cleanup and scoring both
 use it, so a gold entity and a system entity are reduced the same way.
 
-## 5. Trial file: `trials/<name>.yaml`
+## 5. Trial file: `trials/<name>/trial.yaml`
 
-_Inherited from kg-pilot: the example below shows its role-based shape. The
-forge's trial file declares an ordered stage list instead (ADR-0001); this
-section is finalized by the runner port._
+A trial names its corpus and schema, and lists its **stages** in execution
+order (ADR-0001). One stage names a **component** (discovered from
+`components/<name>/`), the parameters passed to it — on top of the
+component's own defaults — and, when it differs from the component's
+default, another execution kind or the service template it talks to.
 
 ```yaml
-experiment: s1
+trial: gliner-ref
 title: "GLiNER stack: coreferee + GLiNER NER + gliner-relex"
-schema: schema/schema_v1.json
-coref: coreferee
-ner:
-  component: gliner-ner
-  params: {model: "urchade/gliner_base", threshold: 0.5}
-rel:
-  component: gliner-relex
-cleanup:
-  aliases: schema/aliases.csv
+corpus: standin
+schema: schema/scierc.json
+settings:
+  gpus: true
+stages:
+  - stage: resolve
+    component: coreferee
+  - stage: ner
+    component: gliner-ner
+    params: {model: "gliner-community/gliner_medium-v2.5", threshold: 0.5}
+  - stage: rel
+    component: gliner-relex
+    reads: [resolve]   # omitted would mean: the previous stage only
 ```
 
-`coref`, `ner` and `rel` are roles. A role names a component, either as a
-plain name or as `component` plus `params`. `coref: null` means none. `ner`
-and `rel` must be set. One component may fill both, as DyGIE++ does. Paths
-are relative to the repository root. A new stack is a new file.
+- `corpus` names `corpus/<name>/`; a new corpus is a new directory, config
+  only.
+- `reads:` names **earlier stages** of the same trial. Omitted means "the
+  previous stage only". A stage's component receives, per record type it
+  `consumes`, one `<record_type>.assertions.jsonl` built from the outputs of
+  the stages it reads — empty when none produced the type.
+- `kind:` overrides the component's default (`job`, `service` or `host`)
+  when the component's declaration supports it. `service:` names a template
+  from `services/`.
+- `settings:` (all optional): `gpus`, `job_timeout`, `request_timeout`,
+  `endpoints` (service name → base URL, so a remote service works),
+  `rdf_namespace`, `output`.
+
+Paths are relative to the repository root. A new trial is a new directory.
 
 ## 6. Job containers
 
@@ -189,71 +206,76 @@ layout and the component reads nothing outside it:
 |---|---|---|
 | `/input/sentences.json` | One document | read-only |
 | `/input/schema.json` | The labels | read-only |
-| `/input/upstream/` | `<role>.assertions.jsonl` from the roles this component needs | read-only |
+| `/input/upstream/` | `<record_type>.assertions.jsonl` for each type the component `consumes` | read-only |
 | `/output/` | Empty directory for the component's `assertions.jsonl` | write |
-| `/work/` | The component's code from `stacks/<name>/` | read-only |
+| `/work/` | The component's code from `components/<name>/code/` | read-only |
 
 Command: `python /work/<script>.py --input /input/sentences.json --schema
 /input/schema.json --upstream /input/upstream --output
 /output/assertions.jsonl`, plus the trial's `params` as `--key value`.
 
-Exit code 0 means success. Exit code 2 means the rows broke the contract
-(`forge_contract.cli.finish` does this). Any other code is a crash. The runner
-records all three.
+A **service** or **host** stage runs the component's own script with the
+same arguments in the forge's environment instead of a container. A service
+stage first health-checks the service template it names and passes the
+endpoint as `--endpoint <base url>`; a trial's `settings.endpoints`
+overrides it. Exit code 0 means success. Exit code 2 means the rows broke
+the contract (`forge_contract.cli.finish` does this). Any other code is a
+crash. The runner records all three.
 
-Images contain dependencies only. Code is mounted from `stacks/`. Changing
-code never rebuilds an image. Changing a dependency does.
+Images contain dependencies only. Code is mounted from
+`components/<name>/code/`. Changing code never rebuilds an image. Changing
+a dependency does.
 
 This host runs SELinux enforcing. Every bind mount carries the `z` flag, or
 the container sees an empty directory:
-`-v "$PWD/stacks/gliner:/work:ro,z"`.
+`-v "$PWD/components/gliner-ner/code:/work:ro,z"`.
 
 ## 7. Services
 
-Two containers stay up while trials run. The harness is the only client.
-
-| Service | Request | Answer |
-|---|---|---|
-| GROBID | One PDF over HTTP, with `segmentSentences=1` | TEI XML, which the harness turns into `sentences.json` |
-| CoreNLP | One sentence over HTTP | OpenIE triples, which the harness turns into `relation` rows |
-
-Two facts a client must know; `services/README.md` has the measurements.
-GROBID returns no sentence elements unless `segmentSentences=1` is sent.
-CoreNLP's spans are token positions inside the sentence, so the harness takes
-character offsets from the token list, and its JSON output carries no
-confidence, so OpenIE rows have `score` null.
-
-Downstream stages see rows from a service and rows from a job in the same
-shape.
+Long-lived containers a trial reaches over HTTP, started by the operator
+(`forge services up <name>` from its template in `services/`), never by the
+runner. The runner health-checks the services a trial names and fails with
+a precise message when one is down. A template's `healthcheck.url` is the
+probe and the source of the endpoint its clients get.
 
 ## 8. Cache rule
 
 A stage's output is stored under `cache/<component>/<version>/<config-hash>/<input-hash>/`.
-`version` is the image id plus a hash of the component's mounted code.
-`config-hash` covers the component's parameters and the schema file.
-`input-hash` covers the input sentence file and every upstream file the
-component reads. Parsing runs once. Changing one stage recomputes that stage
-and the ones after it.
+`version` is the image id plus a hash of the component's code; a service or
+host stage also covers the forge's own modules, since it runs them.
+`config-hash` covers the stage's parameters and the schema file, with the
+files that parameters name. `input-hash` covers the input sentence file and
+every upstream stage file the stage reads. Changing one stage recomputes
+that stage and the stages after it whose inputs came out different.
+
+The **trial hash** (ADR-0003) covers the resolved trial config, every
+stage's version, every corpus file, the schema and the contract version —
+one digest stamped on the run report, the cache metadata and the summary,
+so a run is identified by its inputs.
 
 ## 9. Stored forms
 
-| File | Content |
-|---|---|
-| `text/<doc_id>.sentences.json` | Parsed document. Shared by every trial |
-| `cache/<component>/<version>/<config-hash>/<input-hash>/assertions.jsonl` | One component's rows for one document |
-| `out/<trial>/assertions.parquet` | All rows of one trial, `stack` filled |
-| `out/<trial>/triples.parquet` | Distinct canonical relations, each with its provenance |
-| `out/<trial>/entities.parquet` | Distinct canonical entities |
-| `out/<trial>/graph.graphml`, `out/<trial>/graph.ttl` | NetworkX and RDF exports |
-| `out/<trial>/run_report.json` | Per stage and document: seconds, peak GPU memory, failures |
-| `out/<trial>/sentences.parquet` | One row per parsed sentence: whether it is in scope, and how many rows it received |
+| File | Content | In git |
+|---|---|---|
+| `corpus/<name>/sentences/<doc_id>.sentences.json` | Parsed document. Shared by every trial | no |
+| `cache/<component>/<version>/<config-hash>/<input-hash>/assertions.jsonl` | One component's rows for one document, with `meta.json` beside it | no |
+| `out/<trial>/assertions.jsonl` | All rows of one run, `stack` filled on every row | no |
+| `out/<trial>/run_report.json` | Per stage and document: seconds, peak GPU memory, failures, the trial hash | no |
+| `trials/<name>/results/summary.json` | The committed fixed-key summary of the trial's latest run | yes |
+| `trials/index.json` | Generated: one row per trial, join key `trial_hash` (`forge index`) | yes |
 
-The parquet columns are the row keys of section 2: strings, with integer
-offsets and a float `score`, all nullable.
+`summary.json` has exactly these keys, in this order: `trial`, `trial_hash`,
+`title`, `corpus`, `schema`, `stages`, `doc_ids`, `gpus`, `cache`,
+`started`, `finished`, `duration_s`, `stage_runs`, `cached`, `failed`,
+`rows`, `rows_by_stage`, `rows_by_type`, `stage_seconds_s`,
+`stage_gpu_delta_mib`, `type_mismatches`, `contract`, `runner`. A value the
+run cannot measure is null. Metrics a scorer computes join later as new
+keys of this same schema — that is the escalation path if scale ever
+demands a real experiment tracker (ADR-0003).
 
-The RDF namespace is `https://kgp.local/<exp>/` _(inherited: the forge's
-composition model makes the RDF base a trial setting)_. Entities are `e/<key>`,
-relations `r/<label>`, documents `document/<doc_id>`.
+Graph and RDF exports are not part of the runner core; their shapes stay
+open until a trial needs them. The RDF base for a future export is the
+trial's `rdf_namespace` setting.
 
 ## 10. Gold files
 

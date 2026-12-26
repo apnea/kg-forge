@@ -32,3 +32,11 @@ The file shapes every **component** reads and writes, plus the rules the forge e
 **Document**:
 One unit of a **trial**'s corpus. The contract's fields say `doc_id`; the current corpora are papers.
 _Avoid_: paper (when speaking generically)
+
+**Trial hash**:
+The content hash of a **trial**'s resolved inputs — config, component code, image digests, corpus files, schema, contract version. Stamped on the run report, the cache metadata and the **summary**; the join key of `trials/index.json`.
+_Avoid_: version (alone), commit hash
+
+**Summary**:
+`trials/<name>/results/summary.json`: the committed fixed-key result of a **trial**'s latest run; `trials/index.json` collects one row per trial. Metrics join later as new keys of the same schema.
+_Avoid_: experiment record
