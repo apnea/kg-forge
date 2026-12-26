@@ -1,4 +1,4 @@
-"""forge-contract: the file formats shared by every component of the KG pilot.
+"""forge-contract: the file formats shared by every component of the forge.
 
 Stdlib only, Python 3.8+. Imported on the host (harness, scoring) and inside
 job containers. The normative text is ``contract/README.md``.
@@ -6,7 +6,7 @@ job containers. The normative text is ``contract/README.md``.
 
 from __future__ import annotations
 
-__version__ = "1.2.0"
+__version__ = "2.0.0"
 
 from .assertions import (
     RECORD_TYPES,
