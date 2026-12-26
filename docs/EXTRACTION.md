@@ -63,7 +63,13 @@ only the contract's `sentences.json` stored form matters here).
 Note: image tags stay `kgp/...` because those tags name images that exist on
 this host; retagging to `forge/...` is a one-line change per template if
 wanted. The five components are declarations only — porting GLiNER-stack code
-is the reference trial's job; dygiepp/openie stay preserved indefinitely.
+is the reference trial's job; dygiepp stays preserved indefinitely. Image ids
+on this host at the reference trial (2026-12-26): `kgp/gliner:0.1.0`
+`sha256:3a14f4f2aa28ff6b135e2bcc0691fb10a88ff1dc68ec8ca236f05c3ff1b4b87d`,
+`kgp/corenlp:4.6.0`
+`sha256:dccd332712e4e3e92029cf4aa756f63332ffd0951c6856864d2376bdf1b6b466`,
+`kgp/dygiepp:0.1.0`
+`sha256:52f5379b67214290ba11b5c084434d3410c067e2516c71f28d2b6c7c6cacaaff`.
 
 ## The runner (ticket "Runner core: config-driven trial execution with cache")
 
@@ -89,6 +95,29 @@ Not brought from the runner: `parse.py` and `tei.py` (parse is a component
 and arrives when a trial needs raw PDFs — the stand-in corpus is already
 parsed), `graph.py`/`canonical.py` (KG export shapes, map fog), `tables.py`
 (parquet aggregation, with the evaluation), `evaluation/` (map fog),
-`openie.py`/`rules.py` (the openie component's own code; the component stays
-`status: preserved` and its glue will move into `components/openie/code/`
-when revived).
+`openie.py`/`rules.py` (the openie component's own code; ported with the
+reference trial, see below).
+
+## The GLiNER components (ticket "Reference trial: GLiNER stack end-to-end as pure config")
+
+The GLiNER-stack component code moved from kg-pilot's `stacks/gliner` into the
+catalog's code directories, so `components/<name>/code/` is mounted at `/work`
+unchanged. Shared helpers were copied per component (each code directory is
+self-contained: it is the whole mount). `forge_contract` 2.0.0 is vendored into
+each `code/forge_contract/` because the built image carries only `kgp_contract`
+1.2.0, which predates the `doc_id` rename; the vendored copy is stdlib-only, so
+the same code runs in the container and as a host subprocess, and its hash is
+part of the stage's cache version. Declarations flipped from
+`status: preserved` to `status: ported`; `warmup: warmup.py` stays on
+gliner-ner alone (one warmer per image: it fetches both GLiNER models into the
+`kgp_hf_cache` volume and probes spaCy + coreferee).
+
+| Forge path | Origin (kg-pilot) | Changes |
+|---|---|---|
+| `components/coreferee/code/{coref,common}.py` | `stacks/gliner/{coref,common}.py` | `kgp_contract`→`forge_contract`; `paper_id`→`doc_id` (variable and helper names only); paper→document wording |
+| `components/gliner-ner/code/{ner,common,gliner_io,warmup}.py` | `stacks/gliner/` same names | as coreferee; warmup.py's mount example now names `components/gliner-ner/code` |
+| `components/gliner-relex/code/{rel,common,gliner_io}.py` | `stacks/gliner/` same names | as coreferee; upstream key `ner`→`entity` (`entity.assertions.jsonl`, ADR-0004); `--entities ner` choice renamed to `entity` |
+| `components/*/code/forge_contract/` | `contract/forge_contract/` (this repo, 2.0.0) | verbatim copy per code directory, see above |
+
+Verification: `python <script> --help` runs on the host for all three (no
+torch/spaCy at import time); the container runs are the reference trial's own.

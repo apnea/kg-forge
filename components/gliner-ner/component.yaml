@@ -6,10 +6,12 @@ kind: job
 image: kgp/gliner:0.1.0
 build: images/gliner/0.1.0   # shared recipe: one image, three components (code mounted per run)
 script: ner.py
-warmup: warmup.py
+warmup: warmup.py   # one warmer per image: fetches both GLiNER models into the volume, probes spaCy+coreferee
 volumes:
   - "kgp_hf_cache:/hf_cache"   # HuggingFace weights, downloaded once into the volume
 consumes: []
 emits: [entity]
-origin: kg-pilot src/kgp/registry.py (code lives in kg-pilot stacks/gliner) at 2bdf7ec
-status: preserved   # declaration only; the reference trial ports this component's code
+origin: kg-pilot stacks/gliner/{ner,common,gliner_io,warmup}.py at 2bdf7ec, renamed
+  paper_id→doc_id, forge_contract vendored in code/ (the image's kgp_contract 1.2.0
+  predates the rename)
+status: ported   # code lives in code/

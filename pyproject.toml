@@ -35,7 +35,15 @@ filterwarnings = ["error::DeprecationWarning:forge.*"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["corpus", "out", "cache", "trials"]
+extend-exclude = [
+    "corpus",
+    "out",
+    "cache",
+    "trials",
+    # Verbatim copies of the contract package, which is linted by contract/'s
+    # own py38 config (it must import on 3.8, so it keeps typing.Dict).
+    "components/*/code/forge_contract",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
