@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues on `apnea/kg-forge` (private), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues on `apnea/kg-forge` (public), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
