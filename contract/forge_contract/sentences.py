@@ -146,9 +146,7 @@ def validate_sentences(doc: Any) -> List[str]:
         if not match:
             problems.append(f"{where}: sent_id {sent_id!r} must look like <doc_id>-S0001")
         elif doc_ok and match.group("doc") != doc_id:
-            problems.append(
-                f"{where}: sent_id {sent_id!r} does not start with doc_id {doc_id!r}"
-            )
+            problems.append(f"{where}: sent_id {sent_id!r} does not start with doc_id {doc_id!r}")
         else:
             numbers.append(int(match.group("n")))
         if sent_id in seen:

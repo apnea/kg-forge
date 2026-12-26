@@ -21,7 +21,7 @@ import yaml
 from forge.component import Component, check_param_value, load_components
 from forge.errors import HarnessError
 from forge.paths import NAME_RE, Repo
-from forge.service import ServiceTemplate, load_service, load_services
+from forge.service import ServiceTemplate, load_services
 
 STAGE_KEYS = frozenset({"stage", "component", "params", "kind", "reads", "service"})
 SETTINGS_KEYS = frozenset(
@@ -63,7 +63,9 @@ class Trial:
         return self.settings.get(key, default)
 
 
-def _resolved_stages(source: Path, entries: Any, components: dict[str, Component]) -> tuple[StageSpec, ...]:
+def _resolved_stages(
+    source: Path, entries: Any, components: dict[str, Component]
+) -> tuple[StageSpec, ...]:
     if not isinstance(entries, list) or not entries:
         raise HarnessError(f"{source}: needs at least one entry under 'stages:'")
     resolved: list[StageSpec] = []

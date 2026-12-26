@@ -189,6 +189,11 @@ class Docker:
         with contextlib.suppress(HarnessError, subprocess.SubprocessError, OSError):
             self._execute([DOCKER, "rm", "--force", name], INSPECT_TIMEOUT)
 
+    def detach(self, argv: list[str]) -> subprocess.CompletedProcess[str]:
+        """Run a detached container (``docker run -d``) for the operator's
+        service lifecycle. Raises ``HarnessError`` when docker is missing."""
+        return self._execute(argv, INSPECT_TIMEOUT)
+
     def container_status(self, name: str) -> str | None:
         """The ``docker ps`` status line of one exact container name, or
         ``None`` when it is not running."""

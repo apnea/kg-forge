@@ -62,9 +62,7 @@ def _trial(parser: argparse.ArgumentParser) -> None:
 
 
 def _gpus(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--gpus", action="store_true", help="pass --gpus all to job containers"
-    )
+    parser.add_argument("--gpus", action="store_true", help="pass --gpus all to job containers")
 
 
 def _timeout(parser: argparse.ArgumentParser) -> None:
@@ -115,7 +113,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--image", action="append", default=None, metavar="IMAGE", help="only this image"
     )
     warm.add_argument(
-        "--job-timeout", type=float, default=3600.0, metavar="SECONDS", help="limit for one container"
+        "--job-timeout",
+        type=float,
+        default=3600.0,
+        metavar="SECONDS",
+        help="limit for one container",
     )
     warm.add_argument(
         "--user",
@@ -222,7 +224,8 @@ def _images(args: argparse.Namespace, repo: Repo, docker: Docker | None) -> int:
         unknown = sorted(wanted - set(recipes))
         if unknown:
             raise HarnessError(
-                f"no recipe builds {', '.join(unknown)}; the recipes build {', '.join(sorted(recipes))}"
+                f"no recipe builds {', '.join(unknown)}; "
+                f"the recipes build {', '.join(sorted(recipes))}"
             )
     return EXIT_FAILED if failures else EXIT_OK
 

@@ -44,8 +44,8 @@ from forge.cache import (
     digest_bytes,
     digest_object,
     every_file,
-    hash_code,
     harness_code_hash,
+    hash_code,
     input_digest,
     now_iso,
     sha256_file,
@@ -54,7 +54,7 @@ from forge.cache import (
 )
 from forge.component import Component, load_components
 from forge.docker import Docker, Mount, container_command, host_user, job_command, param_flags, tail
-from forge.errors import HarnessError, ServiceError
+from forge.errors import HarnessError
 from forge.gpu import GpuReading, GpuSampler
 from forge.paths import Repo
 from forge.report import CACHED, FAILED, OK, StageRecord
@@ -82,7 +82,10 @@ class StageOptions:
 
 
 def store_stage(
-    cache_dir: Path, meta: dict[str, Any], rows: list[dict[str, Any]] | None, source: Path | None = None
+    cache_dir: Path,
+    meta: dict[str, Any],
+    rows: list[dict[str, Any]] | None,
+    source: Path | None = None,
 ) -> None:
     """Put ``assertions.jsonl`` and ``meta.json`` in ``cache_dir`` in one
     step, so a half-written entry is never visible under its final name.
@@ -345,7 +348,11 @@ class StageRunner:
     # -- upstream staging ------------------------------------------------------------
 
     def _stage_upstream(
-        self, component: Component, spec: StageSpec, upstream: Mapping[str, Path | None], target: Path
+        self,
+        component: Component,
+        spec: StageSpec,
+        upstream: Mapping[str, Path | None],
+        target: Path,
     ) -> None:
         """One ``<record_type>.assertions.jsonl`` per consumed type: the rows
         of that type from every stage this one reads, in reads order. Empty
@@ -386,7 +393,9 @@ class StageRunner:
             doc,
             sentences_path,
             upstream,
-            collect=lambda produced: self._collect(component, spec, doc, record, cache_dir, produced),
+            collect=lambda produced: self._collect(
+                component, spec, doc, record, cache_dir, produced
+            ),
         )
 
     def launch_job(
@@ -501,7 +510,11 @@ class StageRunner:
             return self._failed(record, "contract_error", rows)
         try:
             return self._store(
-                cache_dir, record, rows, self._meta(component, spec, record, doc["doc_id"]), produced
+                cache_dir,
+                record,
+                rows,
+                self._meta(component, spec, record, doc["doc_id"]),
+                produced,
             )
         except OSError as error:
             return self._failed(record, "crash", f"cannot store the output: {error}")
@@ -511,7 +524,9 @@ class StageRunner:
     def endpoint(self, spec: StageSpec, template: ServiceTemplate) -> str:
         """The endpoint a service stage talks to: the trial's override for
         the template, else the template's own."""
-        override = (self.trial.settings.get("endpoints") or {}).get(spec.service) if self.trial else None
+        override = None
+        if self.trial is not None:
+            override = (self.trial.settings.get("endpoints") or {}).get(spec.service)
         return override or template.base_url()
 
     def _run_local(
@@ -576,9 +591,7 @@ class StageRunner:
                 record.gpu_mib = GpuReading(None, None, 0).as_json()
                 record.seconds = time.perf_counter() - started
                 limit = self.options.job_timeout
-                return self._failed(
-                    record, "timeout", f"the stage hit the limit of {limit:.0f} s"
-                )
+                return self._failed(record, "timeout", f"the stage hit the limit of {limit:.0f} s")
             record.seconds = time.perf_counter() - started
             record.exit_code = done.returncode
             record.stdout_tail, record.stderr_tail = tail(done.stdout), tail(done.stderr)
@@ -590,7 +603,11 @@ class StageRunner:
                 return self._failed(record, "contract_error", rows)
             try:
                 return self._store(
-                    cache_dir, record, rows, self._meta(component, spec, record, doc["doc_id"]), produced
+                    cache_dir,
+                    record,
+                    rows,
+                    self._meta(component, spec, record, doc["doc_id"]),
+                    produced,
                 )
             except OSError as error:
                 return self._failed(record, "crash", f"cannot store the output: {error}")

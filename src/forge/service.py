@@ -27,7 +27,7 @@ from urllib import request as urlrequest
 
 import yaml
 
-from forge.docker import DOCKER, Docker, execute
+from forge.docker import DOCKER, Docker
 from forge.errors import HarnessError
 from forge.paths import NAME_RE, Repo
 
@@ -204,9 +204,7 @@ def _ps_line(docker: Docker, container: str) -> str | None:
     return docker.container_status(container)
 
 
-def start_service(
-    repo: Repo, template: ServiceTemplate, docker: Docker, log: Any = None
-) -> None:
+def start_service(repo: Repo, template: ServiceTemplate, docker: Docker, log: Any = None) -> None:
     """``forge services up <name>``: run the template's container detached,
     then wait until its probe answers. Raises ``HarnessError`` when the
     container exists or never becomes ready."""
@@ -226,11 +224,9 @@ def start_service(
     for port in template.ports:
         argv += ["--publish", port]
     argv.append(template.image)
-    done = execute(argv)
+    done = docker.detach(argv)
     if done.returncode != 0:
-        raise HarnessError(
-            f"cannot start {template.container_name}: {done.stderr.strip()[:300]}"
-        )
+        raise HarnessError(f"cannot start {template.container_name}: {done.stderr.strip()[:300]}")
     url = template.health_url()
     limit = template.wait_limit()
     if log is not None:

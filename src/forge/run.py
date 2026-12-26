@@ -24,7 +24,7 @@ from typing import Any
 
 import forge_contract as kc
 
-from forge.cache import RUN_REPORT_FILE, SUMMARY_FILE, now_iso, read_json, write_json
+from forge.cache import RUN_REPORT_FILE, now_iso, read_json, write_json
 from forge.component import load_components
 from forge.docker import Docker
 from forge.errors import HarnessError
@@ -74,7 +74,9 @@ def resolve_docs(repo: Repo, corpus: str, doc_ids: Sequence[str] | None) -> list
     """The documents to run: those named, or every parsed document of the
     corpus."""
     if doc_ids:
-        missing = [doc_id for doc_id in doc_ids if not repo.sentences_path(corpus, doc_id).is_file()]
+        missing = [
+            doc_id for doc_id in doc_ids if not repo.sentences_path(corpus, doc_id).is_file()
+        ]
         if missing:
             raise HarnessError(
                 f"no parsed document for: {', '.join(missing)} in corpus/{corpus}/sentences/"
@@ -88,9 +90,7 @@ def resolve_docs(repo: Repo, corpus: str, doc_ids: Sequence[str] | None) -> list
     return found
 
 
-def load_docs(
-    repo: Repo, corpus: str, doc_ids: Sequence[str]
-) -> dict[str, dict[str, Any]]:
+def load_docs(repo: Repo, corpus: str, doc_ids: Sequence[str]) -> dict[str, dict[str, Any]]:
     """The parsed documents of the run. One that breaks the contract stops
     the run before any container starts."""
     docs: dict[str, dict[str, Any]] = {}
@@ -220,9 +220,7 @@ def summary(
     """``results/summary.json``: the fixed-key schema of ADR-0003. Metrics a
     scorer computes join later, as new keys of this same schema."""
     stage_seconds = {
-        spec.name: round(
-            sum(record.seconds for record in records if record.stage == spec.name), 3
-        )
+        spec.name: round(sum(record.seconds for record in records if record.stage == spec.name), 3)
         for spec in trial.stages
     }
     gpu_deltas = {

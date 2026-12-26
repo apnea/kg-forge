@@ -144,7 +144,8 @@ def referenced_models(repo: Repo) -> dict[str, list[str]]:
             continue
         for spec in trial.stages:
             model = spec.params.get("model")
-            if isinstance(model, str) and model and model not in models.setdefault(spec.component, []):
+            model_ok = isinstance(model, str) and model
+            if model_ok and model not in models.setdefault(spec.component, []):
                 models[spec.component].append(model)
     return models
 
@@ -213,15 +214,11 @@ def warm_up(
                 )
                 what = f"volume {volume_name(volume)[0]} handed to {options.user}"
                 failed += _log_record(record, what, log, unit="entries")
-            failed += _run_warmer(
-                repo, docker, options, image, warmer, specs, models, log
-            )
+            failed += _run_warmer(repo, docker, options, image, warmer, specs, models, log)
 
         for spec in specs:
             record = StageRecord(stage=spec.name, doc_id=doc["doc_id"], kind=spec.kind)
-            record, _ = runner.launch_job(
-                record, spec, None, doc, fixture, {}, network=True
-            )
+            record, _ = runner.launch_job(record, spec, None, doc, fixture, {}, network=True)
             failed += _log_record(record, f"{spec.name} on the fixture", log)
     log(f"warmup: {failed} failure(s)")
     return 1 if failed else 0

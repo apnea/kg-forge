@@ -21,8 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
 import forge_contract as kc
+import yaml
 
 from forge.errors import HarnessError
 from forge.paths import NAME_RE, Repo
@@ -136,7 +136,9 @@ def load_component(source: Path) -> Component:
     if not isinstance(name, str) or not NAME_RE.match(name):
         raise HarnessError(f"{source}: 'component' must be a lower-case name")
     if name != directory:
-        raise HarnessError(f"{source}: 'component: {name}' does not match its directory {directory}")
+        raise HarnessError(
+            f"{source}: 'component: {name}' does not match its directory {directory}"
+        )
 
     kind = document.get("kind")
     if kind is None:
