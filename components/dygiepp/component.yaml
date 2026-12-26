@@ -5,6 +5,7 @@ component: dygiepp
 description: DyGIE++ SciERC model; joint entity and relation extraction in one pass
 kind: job
 image: kgp/dygiepp:0.1.0
+build: images/dygiepp   # recipe kept with its ATTEMPT.md failure record
 script: extract.py
 consumes: []
 emits: [entity, relation]   # the mixed-output stage the contract allows

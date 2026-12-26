@@ -4,6 +4,7 @@ component: gliner-ner
 description: GLiNER zero-shot NER, our entity types as labels
 kind: job
 image: kgp/gliner:0.1.0
+build: images/gliner   # shared recipe: one image, three components (code mounted per run)
 script: ner.py
 warmup: warmup.py
 volumes:

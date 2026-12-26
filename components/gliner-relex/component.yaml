@@ -4,6 +4,7 @@ component: gliner-relex
 description: gliner-relex relation extraction over typed mentions
 kind: job
 image: kgp/gliner:0.1.0
+build: images/gliner   # shared recipe: one image, three components (code mounted per run)
 script: rel.py
 warmup: warmup.py
 volumes:
