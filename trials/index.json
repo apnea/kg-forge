@@ -1,0 +1,50 @@
+[
+ {
+  "trial": "gliner-ref",
+  "trial_hash": "3a66289f380f472ac3a352c92b603770d97f69d5cc274c87e7f7bf785659f603",
+  "title": "GLiNER stack: coreferee + GLiNER NER + gliner-relex",
+  "corpus": "standin",
+  "schema": "/home/pete/src/kg-forge/schema/scierc.json",
+  "stages": [
+   "resolve",
+   "ner",
+   "rel"
+  ],
+  "doc_ids": [
+   "2312.00964v3",
+   "2612.14744v1"
+  ],
+  "gpus": true,
+  "cache": true,
+  "started": "2026-12-26T23:33:42+0100",
+  "finished": "2026-12-26T23:34:43+0100",
+  "duration_s": 61.148,
+  "stage_runs": 6,
+  "cached": 0,
+  "failed": 0,
+  "rows": 2687,
+  "rows_by_stage": {
+   "ner": 1549,
+   "rel": 1100,
+   "resolve": 38
+  },
+  "rows_by_type": {
+   "coref": 38,
+   "entity": 1549,
+   "relation": 1100
+  },
+  "stage_seconds_s": {
+   "resolve": 8.644,
+   "ner": 19.638,
+   "rel": 32.674
+  },
+  "stage_gpu_delta_mib": {
+   "resolve": 25,
+   "ner": 1845,
+   "rel": 2678
+  },
+  "type_mismatches": 170,
+  "contract": "2.0.0",
+  "runner": "0.1.0"
+ }
+]
