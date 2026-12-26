@@ -5,12 +5,20 @@ component: openie
 description: Stanford CoreNLP OpenIE; schema-free triples, typed by GLiNER upstream
 kind: service
 service: corenlp
+script: openie.py
 consumes: [entity]
 emits: [relation]
+params:
+  rules: components/openie/code/relation_rules.csv   # a path relative to the repository root
+  workers: 4
+  request_timeout: 300.0   # per-request limits are component params, not harness flags (ADR-0004)
 notes: >
   In kg-pilot this was welded to a hand-written runner and a localhost URL;
   the forge resolves the endpoint from the service template and the trial
-  (remote hosts work). Its annotator string lives in kg-pilot
-  services/check_services.py and src/kgp/services.py.
-origin: kg-pilot src/kgp/registry.py (client glue in src/kgp/services.py) at 2bdf7ec
-status: preserved
+  (remote hosts work). The HTTP client is stdlib urllib: the forge's
+  environment has no requests, and a service component's imports must exist
+  there (ADR-0004).
+origin: kg-pilot src/kgp/{openie,services}.py + stacks/openie/relation_rules.csv at
+  2bdf7ec; ported to components/openie/code/{openie,rules,corenlp}.py with the
+  reference trial
+status: ported
