@@ -1,7 +1,7 @@
 # Stanford CoreNLP 4.6.0 server with the English models, built from Maven Central.
 # The harness calls it for OpenIE triples (contract/README.md, section 7).
 #
-#   docker build -t kgp/corenlp:4.6.0 images/corenlp      # or: make images
+#   docker build -t kgp/corenlp:4.6.0 images/corenlp/4.6.0
 #
 # Every jar is one Maven Central artifact, pinned here by its sha256. The sha256
 # values were taken from the downloaded files, and each file's sha1 was equal to the

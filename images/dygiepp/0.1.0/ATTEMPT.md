@@ -1,6 +1,6 @@
 # DyGIE++ image: what was tried
 
-Log for `images/dygiepp/Dockerfile` (`kgp/dygiepp:0.1.0`). Written as the work
+Log for `images/dygiepp/0.1.0/Dockerfile` (`kgp/dygiepp:0.1.0`). Written as the work
 happened, on 2026-12-23 and 2026-12-24 (UTC). Each entry says what was run and
 what came back.
 

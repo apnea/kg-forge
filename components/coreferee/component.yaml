@@ -4,7 +4,7 @@ component: coreferee
 description: coreference resolution over parsed sentences (spaCy coreferee)
 kind: job
 image: kgp/gliner:0.1.0
-build: images/gliner   # shared recipe: one image, three components (code mounted per run)
+build: images/gliner/0.1.0   # shared recipe: one image, three components (code mounted per run)
 script: coref.py
 warmup: warmup.py
 volumes:

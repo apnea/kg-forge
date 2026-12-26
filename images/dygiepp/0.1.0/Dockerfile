@@ -8,7 +8,7 @@
 # from stacks/dygiepp/ (contract/README.md, section 6).
 #
 # Build from the repository root, because the contract is copied in:
-#   docker build -f images/dygiepp/Dockerfile -t kgp/dygiepp:0.1.0 .
+#   docker build -f images/dygiepp/0.1.0/Dockerfile -t kgp/dygiepp:0.1.0 .
 #
 # Why each version is what it is: ATTEMPT.md next to this file.
 

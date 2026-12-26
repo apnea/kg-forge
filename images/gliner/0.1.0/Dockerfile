@@ -3,8 +3,8 @@
 # plus the contract library. Dependencies only: stacks/gliner is mounted at run time.
 #
 # Build from the repository root, because the contract is copied in:
-#   docker build -t kgp/gliner:0.1.0 -f images/gliner/Dockerfile .
-# images/gliner/Dockerfile.dockerignore keeps that context to two directories.
+#   docker build -t kgp/gliner:0.1.0 -f images/gliner/0.1.0/Dockerfile .
+# images/gliner/0.1.0/Dockerfile.dockerignore keeps that context to two directories.
 #
 # Base: the Docker official python:3.12-slim, Debian 13, Python 3.12.16, pinned
 # to its index digest.
@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
 
 # Every other package, pinned (requirements.txt lists the whole closure).
-COPY images/gliner/requirements.txt /opt/kgp/requirements.txt
+COPY images/gliner/0.1.0/requirements.txt /opt/kgp/requirements.txt
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --no-deps -r /opt/kgp/requirements.txt
 

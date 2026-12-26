@@ -4,7 +4,7 @@
 # it applies to that build only and needs no .dockerignore at the repository root.
 **
 !contract/**
-!images/gliner/**
+!images/gliner/0.1.0/**
 **/__pycache__
 **/*.py[cod]
 contract/.ruff_cache

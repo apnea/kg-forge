@@ -1,7 +1,5 @@
 # Corpus text and everything derived from it. Never commit these.
 corpus/
-standin/*.pdf
-text/
 out/
 cache/
 *.tei.xml

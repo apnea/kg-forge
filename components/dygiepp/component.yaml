@@ -1,11 +1,12 @@
 # Component template (ADR-0001): preserved for revival, never rebuilt now
 # (map, Out of scope). kg-pilot time-boxed this image; its install remains
-# fragile (Python 3.7 / torch 1.6 / AllenNLP 1.1) — see images/dygiepp/ATTEMPT.md.
+# fragile (Python 3.7 / torch 1.6 / AllenNLP 1.1) — see
+# images/dygiepp/0.1.0/ATTEMPT.md.
 component: dygiepp
 description: DyGIE++ SciERC model; joint entity and relation extraction in one pass
 kind: job
 image: kgp/dygiepp:0.1.0
-build: images/dygiepp   # recipe kept with its ATTEMPT.md failure record
+build: images/dygiepp/0.1.0   # recipe kept with its ATTEMPT.md failure record
 script: extract.py
 consumes: []
 emits: [entity, relation]   # the mixed-output stage the contract allows
