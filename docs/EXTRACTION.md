@@ -28,3 +28,19 @@ Source: `~/src/kg-pilot` at commit `2bdf7ec` (2026-12-26).
 
 Verification at extraction: 34/34 tests pass (`PYTHONPATH=contract uv run
 --with pytest --python 3.12 pytest contract/tests`), ruff clean.
+
+## Trial assets (ticket "Bring over trial assets: stand-in corpus, schema, aliases")
+
+| Forge path | Origin (kg-pilot) | Changes |
+|---|---|---|
+| `standin/2312.00964v3.pdf` | `standin/2312.00964v3.pdf` | none — gitignored, local only |
+| `standin/2612.14744v1.pdf` | `standin/2612.14744v1.pdf` | none — gitignored, local only |
+| `standin/MANIFEST.md` | `standin/MANIFEST.md` | none |
+| `text/2312.00964v3.sentences.json` | `text/2312.00964v3.sentences.json` | `paper_id`→`doc_id`; validates under forge_contract 2.0.0 (269 sentences) |
+| `text/2612.14744v1.sentences.json` | `text/2612.14744v1.sentences.json` | `paper_id`→`doc_id`; validates under forge_contract 2.0.0 (397 sentences) |
+| `schema/scierc.json` | `schema/scierc.json` | none — this is the schema kg-pilot's PLAN called `schema_v1.json`; no separate v1 file exists there, the experiments all reference `scierc.json` |
+| `schema/aliases.csv` | `schema/aliases.csv` | none |
+
+Not brought: `schema/guidelines.md` (the marking guide — evaluation side, map
+fog) and `text/*.tei.xml` (raw GROBID output, re-derivable from the PDFs;
+only the contract's `sentences.json` stored form matters here).
