@@ -43,12 +43,12 @@ FIXTURE_SCHEMA = "contract/tests/fixtures/schema_min.json"
 
 #: Runs as root inside the image: hands a cache volume to the host user. Runs
 #: on Python 3.8 too (``kgp/dygiepp``). Symlinks are left alone.
-OWNERSHIP = """import os, stat, sys
+OWNERSHIP = """import os, os.path, stat, sys
 uid, gid, target = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 changed = 0
 for root, dirs, files in os.walk(target):
     for path in [root] + [os.path.join(root, name) for name in files]:
-        if os.islink(path):
+        if os.path.islink(path):
             continue
         info = os.lstat(path)
         want = stat.S_IRUSR | stat.S_IWUSR | (stat.S_IXUSR if stat.S_ISDIR(info.st_mode) else 0)

@@ -1,0 +1,23 @@
+# The reference trial: kg-pilot's GLiNER stack (its s1 experiment) as pure
+# trial config, the acceptance the map's destination names. Zero harness
+# edits: every stage names a component from the catalog; the components' code
+# lives in components/<name>/code/ (see docs/EXTRACTION.md).
+#
+# GROBID parse is corpus preparation, not a stage: the runner executes stages
+# per parsed document, and corpus/standin/sentences/ already holds the parsed
+# papers (grobid 0.9.1+sentences, in each file's parser field).
+trial: gliner-ref
+title: "GLiNER stack: coreferee + GLiNER NER + gliner-relex"
+corpus: standin
+schema: schema/scierc.json
+settings:
+  gpus: true   # this machine's GTX 1070; the image's torch pins match it
+stages:
+  - stage: resolve
+    component: coreferee   # CPU inside the container whatever gpus says
+  - stage: ner
+    component: gliner-ner
+    params: {model: "gliner-community/gliner_medium-v2.5", threshold: 0.5}   # kg-pilot s1's measured defaults
+  - stage: rel
+    component: gliner-relex
+    reads: [resolve, ner]   # consumes coref + entity rows; the default (previous stage only) would starve it

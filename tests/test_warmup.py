@@ -77,3 +77,25 @@ def test_warmup_needs_the_contract_fixture(fake_docker, docker, repo, lines):
 def test_the_fixture_is_a_usable_document():
     doc = kc.load_sentences(str(FIXTURES / "standin_00.sentences.json"))
     assert doc["doc_id"] == "standin_00"
+
+
+def test_the_ownership_snippet_runs(tmp_path, capsys):
+    """The handover runs inside the image as ``python -c``, where a typo'd
+    ``os`` call is a warm-up crash the test-suite would never see (the docker
+    fake only records argv). Exec the real snippet against a temp directory:
+    it walks, checks and prints a count, and leaves an owned file alone."""
+    import os
+    import sys
+
+    from forge.warmup import OWNERSHIP
+
+    file = tmp_path / "weights.bin"
+    file.write_bytes(b"w")
+    argv = sys.argv
+    sys.argv = ["ownership", str(os.getuid()), str(os.getgid()), str(tmp_path)]
+    try:
+        exec(compile(OWNERSHIP, "<ownership>", "exec"), {})
+    finally:
+        sys.argv = argv
+    assert capsys.readouterr().out.strip() == "0"
+    assert file.read_bytes() == b"w"
