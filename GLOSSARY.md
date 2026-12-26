@@ -28,3 +28,7 @@ A long-lived **component** reached over a network for the duration of **trials**
 
 **Contract**:
 The file shapes every **component** reads and writes, plus the rules the forge enforces on them. Nothing downstream is edited to match a component: a component that cannot meet the contract is fixed or dropped.
+
+**Document**:
+One unit of a **trial**'s corpus. The contract's fields say `doc_id`; the current corpora are papers.
+_Avoid_: paper (when speaking generically)
