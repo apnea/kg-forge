@@ -2,7 +2,7 @@
 
 ## Checks
 
-`make check` runs everything that must pass: `uv run pytest` (contract and runner tests) and ruff. Run it after code changes.
+`make check` runs everything that must pass: `uv run pytest` (contract and runner tests) and ruff. Run it after code changes. A pre-commit hook (`.pre-commit-config.yaml`, install with `pre-commit install`) runs the same check on every commit.
 
 ## Reference: kg-pilot
 
