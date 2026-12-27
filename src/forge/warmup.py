@@ -3,11 +3,13 @@ weights land in the image's cache volume before any job runs offline.
 
 Per image, in order:
 
-1. the warm-up script a component declares (``warmup:``), when it has one.
-   For ``kgp/gliner`` that is ``/work/warmup.py``, which downloads the
-   GLiNER models into the ``kgp_hf_cache`` volume. It also gets every model
-   id the trial files name in a ``model`` parameter, so that a trial runs
-   offline exactly as its config spells it;
+1. the warm-up script of the **first** component of the image that declares
+   one (``warmup:``) — one warmer per image, even when several components
+   share it, so a shared image declares ``warmup:`` once. For ``kgp/gliner``
+   that is ``/work/warmup.py``, which downloads the GLiNER models into the
+   ``kgp_hf_cache`` volume. It also gets every model id the trial files name
+   in a ``model`` parameter, so that a trial runs offline exactly as its
+   config spells it;
 2. each component of the image, once, on the contract fixture.
 
 Warm-up is the only time a container gets a network. Everything a cache
