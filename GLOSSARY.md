@@ -12,8 +12,20 @@ _Avoid_: experiment, stack (kg-pilot terms)
 One named step in a **trial**'s stage list: a single run of one **component** over the corpus.
 _Avoid_: role
 
+**Cleanup**:
+A **stage** that re-emits the rows of earlier **stages** with corrections, such as alias-resolved mention forms, superseding the originals.
+_Avoid_: post-processing
+
+**Canonical entity**:
+The alias-resolved identity behind every surface form a mention takes in a **trial**'s rows.
+_Avoid_: node, mention
+
+**Canonical triple**:
+One claim reduced to its canonical endpoints and edge label, carrying the provenance of every row that supports it.
+_Avoid_: edge (alone)
+
 **Component**:
-A piece of a knowledge-graph construction flow (parsing, coreference, entity extraction, relation extraction, cleanup, graph building) that reads **contract**-shaped input and writes contract-shaped output.
+A piece of a knowledge-graph construction flow (parsing, coreference, entity extraction, relation extraction, cleanup) that reads **contract**-shaped input and writes contract-shaped output.
 _Avoid_: module, stack
 
 **Kind**:
@@ -32,6 +44,10 @@ The file shapes every **component** reads and writes, plus the rules the forge e
 **Document**:
 One unit of a **trial**'s corpus. The contract's fields say `doc_id`; the current corpora are papers.
 _Avoid_: paper (when speaking generically)
+
+**Aggregate**:
+All rows of one **trial** run, written once at the end; the input every corpus-level step (graph export, scoring) reads.
+_Avoid_: stack rows (kg-pilot term)
 
 **Trial hash**:
 The content hash of a **trial**'s resolved inputs — config, component code, image digests, corpus files, schema, contract version. Stamped on the run report, the cache metadata and the **summary**; the join key of `trials/index.json`.
