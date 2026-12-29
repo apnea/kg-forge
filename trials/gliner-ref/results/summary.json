@@ -1,13 +1,14 @@
 {
  "trial": "gliner-ref",
- "trial_hash": "3a66289f380f472ac3a352c92b603770d97f69d5cc274c87e7f7bf785659f603",
+ "trial_hash": "bd6bc71e15856cf436b9778d43335de0b9350133e85cd75fab6ab158e57efbf2",
  "title": "GLiNER stack: coreferee + GLiNER NER + gliner-relex",
  "corpus": "standin",
  "schema": "/home/pete/src/kg-forge/schema/scierc.json",
  "stages": [
   "resolve",
   "ner",
-  "rel"
+  "rel",
+  "canonicalize"
  ],
  "doc_ids": [
   "2312.00964v3",
@@ -15,17 +16,18 @@
  ],
  "gpus": true,
  "cache": true,
- "started": "2026-12-26T23:33:42+0100",
- "finished": "2026-12-26T23:34:43+0100",
- "duration_s": 61.148,
- "stage_runs": 6,
- "cached": 0,
+ "started": "2026-12-29T23:16:32+0100",
+ "finished": "2026-12-29T23:16:33+0100",
+ "duration_s": 0.296,
+ "stage_runs": 8,
+ "cached": 6,
  "failed": 0,
  "rows": 2687,
  "rows_by_stage": {
-  "ner": 1549,
-  "rel": 1100,
-  "resolve": 38
+  "canonicalize": 2687,
+  "ner": 0,
+  "rel": 0,
+  "resolve": 0
  },
  "rows_by_type": {
   "coref": 38,
@@ -33,14 +35,16 @@
   "relation": 1100
  },
  "stage_seconds_s": {
-  "resolve": 8.644,
-  "ner": 19.638,
-  "rel": 32.674
+  "resolve": 0.0,
+  "ner": 0.0,
+  "rel": 0.0,
+  "canonicalize": 0.143
  },
  "stage_gpu_delta_mib": {
-  "resolve": 25,
-  "ner": 1845,
-  "rel": 2678
+  "resolve": null,
+  "ner": null,
+  "rel": null,
+  "canonicalize": 0
  },
  "type_mismatches": 170,
  "contract": "2.0.0",
