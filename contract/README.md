@@ -261,6 +261,7 @@ so a run is identified by its inputs.
 | `cache/<component>/<version>/<config-hash>/<input-hash>/assertions.jsonl` | One component's rows for one document, with `meta.json` beside it | no |
 | `out/<trial>/assertions.jsonl` | All rows of one run, `stack` filled on every row | no |
 | `out/<trial>/run_report.json` | Per stage and document: seconds, peak GPU memory, failures, the trial hash | no |
+| `out/<trial>/entities.jsonl`, `out/<trial>/triples.jsonl`, `out/<trial>/graph.graphml`, `out/<trial>/graph.ttl` | The corpus-level graph files of a finished trial, written by `forge graph` | no |
 | `trials/<name>/results/summary.json` | The committed fixed-key summary of the trial's latest run | yes |
 | `trials/index.json` | Generated: one row per trial, join key `trial_hash` (`forge index`) | yes |
 
@@ -273,9 +274,31 @@ run cannot measure is null. Metrics a scorer computes join later as new
 keys of this same schema — that is the escalation path if scale ever
 demands a real experiment tracker (ADR-0003).
 
-Graph and RDF exports are not part of the runner core; their shapes stay
-open until a trial needs them. The RDF base for a future export is the
-trial's `rdf_namespace` setting.
+`forge graph --trial <name>` reads `out/<trial>/assertions.jsonl` — the
+run's aggregate, its rows already alias-resolved by the trial's cleanup
+stage — plus the corpus's sentences files, and writes four corpus-level
+files into `out/<trial>/` (ADR-0005):
+
+- `entities.jsonl`: the canonical entities. Identity is
+  `normalize(graph_subject(row))`, the contract's normalize over the
+  resolved-else-surface mention; the type is the majority vote among the
+  typed mentions, the display the most frequent resolved-or-surface form,
+  with support counts, doc ids, components and the top surfaces.
+- `triples.jsonl`: one row per distinct (subject key, edge label, object
+  key). The edge label is the row's schema label, or `raw/` plus a slug of
+  the raw predicate. Each triple carries its provenance: raw predicates,
+  doc and sentence ids, components, the first supporting sentence's text
+  and the mean score.
+- `graph.graphml`: entities as nodes (`n0`, `n1`, … — the key is a node
+  attribute), triples as edges keyed by their distinct subject, label and
+  object.
+- `graph.ttl`: the same graph in RDF, reified per supporting sentence and
+  component. The base is the trial's `rdf_namespace` setting, defaulting
+  to `https://kgforge.local/<trial>/`.
+
+The command never loads the alias table. Generic mentions — pronouns,
+single characters, bare numbers — never become entities; `coref` rows are
+links and add none.
 
 ## 10. Gold files
 

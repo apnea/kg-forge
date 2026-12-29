@@ -21,3 +21,8 @@ stages:
   - stage: rel
     component: gliner-relex
     reads: [resolve, ner]   # consumes coref + entity rows; the default (previous stage only) would starve it
+  - stage: canonicalize
+    component: resolve-aliases   # cleanup: re-emits the rows above, alias-resolved (ADR-0005)
+    reads: [resolve, ner, rel]
+    replaces: [resolve, ner, rel]   # its rows are the aggregate; no duplicates survive
+    params: {aliases: "trials/gliner-ref/assets/aliases.csv"}   # the CSV hashes into the stage cache key

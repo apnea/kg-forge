@@ -9,7 +9,9 @@ description = "Config-driven trial harness for knowledge-graph construction comp
 requires-python = ">=3.12"
 dependencies = [
     "forge-contract",
+    "networkx>=3.3",
     "pyyaml>=6",
+    "rdflib>=7",
 ]
 
 [project.scripts]

@@ -1,0 +1,14 @@
+# Component template (ADR-0001). Declares how the component executes; the
+# trial decides where it sits in the stage list and which params to pass.
+component: resolve-aliases
+description: "cleanup: re-emits the rows it reads with the alias table's canonical forms"
+kind: host
+script: resolve.py
+params:
+  aliases: ""   # the alias CSV; a trial passes its own, as in trials/gliner-ref
+consumes: [coref, entity, relation]
+emits: [coref, entity, relation]
+origin: adapted from kg-pilot src/kgp/canonical.py's AliasTable use at c83708f;
+  kg-pilot resolved aliases at graph time, the forge resolves per row at
+  stage time so the graph command never sees the alias table (ADR-0005)
+status: ported

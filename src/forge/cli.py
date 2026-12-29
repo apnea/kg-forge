@@ -1,6 +1,7 @@
 """Command line for the runner: ``forge <command>``.
 
     forge run --trial TRIAL [--docs A,B]   every stage, then assertions and a report
+    forge graph --trial TRIAL              a finished trial's canonical graph files
     forge warmup [--image IMAGE]           each job image once, with a network
     forge services up|stop|status NAME     the operator's service lifecycle
     forge images [NAME]                    build the catalog's image recipes
@@ -20,6 +21,7 @@ from collections.abc import Callable, Sequence
 from forge.component import load_components
 from forge.docker import Docker, execute, host_user
 from forge.errors import HarnessError
+from forge.graph import build_graph
 from forge.paths import Repo
 from forge.run import build_index, run_trial
 from forge.service import (
@@ -143,6 +145,13 @@ def build_parser() -> argparse.ArgumentParser:
     index = commands.add_parser("index", help="regenerate trials/index.json")
     _root(index)
     index.set_defaults(func=_index)
+
+    graph = commands.add_parser(
+        "graph", help="a finished trial's canonical entities, triples and graph files"
+    )
+    _root(graph)
+    graph.add_argument("--trial", required=True, metavar="NAME", help="trials/<NAME>/trial.yaml")
+    graph.set_defaults(func=_graph)
     return parser
 
 
@@ -235,6 +244,11 @@ def _index(args: argparse.Namespace, repo: Repo, docker: Docker | None) -> int:
     rows = build_index(repo)
     _log(f"{repo.rel(repo.index_path())}: {len(rows)} trial(s)")
     return EXIT_OK
+
+
+def _graph(args: argparse.Namespace, repo: Repo, docker: Docker | None) -> int:
+    del docker  # the graph command reads stored files; no container runs
+    return build_graph(repo, args.trial, _log)
 
 
 def main(argv: Sequence[str] | None = None, docker: Docker | None = None) -> int:
