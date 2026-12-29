@@ -168,20 +168,14 @@ class StageRunner:
 
     # -- preparation ------------------------------------------------------------
 
-    def prepare(self) -> str:
-        """Compute every stage's version and the trial hash, before anything
-        runs. A missing image surfaces later, as that stage's recorded
-        failure."""
+    def resolved_config(self) -> dict[str, Any]:
+        """The resolved trial config the trial hash digests. A stage's
+        ``replaces`` appears only when the stage has one: a trial without
+        ``replaces`` hashes byte-identically to before the key existed
+        (ADR-0005)."""
         if self.trial is None:  # pragma: no cover - warmup has no trial hash
             raise HarnessError("a trial is needed for the trial hash")
-        for spec in self.trial.stages:
-            component = self.components[spec.component]
-            image = self.stage_image(spec)
-            image_id = self.image_id(image) if image is not None else None
-            self.stage_versions[spec.name] = version_of(
-                image_id, self.code_hash(component, spec.kind)
-            )
-        resolved = {
+        return {
             "name": self.trial.name,
             "title": self.trial.title,
             "corpus": self.trial.corpus,
@@ -195,10 +189,26 @@ class StageRunner:
                     "params": spec.params,
                     "reads": list(spec.reads),
                     "service": spec.service,
+                    **({"replaces": list(spec.replaces)} if spec.replaces else {}),
                 }
                 for spec in self.trial.stages
             ],
         }
+
+    def prepare(self) -> str:
+        """Compute every stage's version and the trial hash, before anything
+        runs. A missing image surfaces later, as that stage's recorded
+        failure."""
+        if self.trial is None:  # pragma: no cover - warmup has no trial hash
+            raise HarnessError("a trial is needed for the trial hash")
+        for spec in self.trial.stages:
+            component = self.components[spec.component]
+            image = self.stage_image(spec)
+            image_id = self.image_id(image) if image is not None else None
+            self.stage_versions[spec.name] = version_of(
+                image_id, self.code_hash(component, spec.kind)
+            )
+        resolved = self.resolved_config()
         corpus_dir = self.repo.corpus_path(self.trial.corpus)
         corpus_hashes = [
             (self.repo.rel(path), sha256_file(path)) for path in every_file(corpus_dir)

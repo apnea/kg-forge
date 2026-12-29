@@ -146,9 +146,13 @@ def merged_rows(
     docs: dict[str, dict[str, Any]],
     outputs: dict[tuple[str, str], Path | None],
     per_stage: dict[str, int],
+    surviving: dict[str, int],
 ) -> list[Row]:
     """Every stored row of the run, ``stack`` filled and validated again.
-    ``per_stage`` collects the row count per stage, in stage order."""
+    ``per_stage`` collects the rows each stage truly emitted, in stage order;
+    ``surviving`` the rows that reach the aggregate — a stage named by a
+    later stage's ``replaces`` (ADR-0005) contributes none."""
+    superseded = {name for spec in trial.stages for name in spec.replaces}
     rows: list[Row] = []
     for doc_id, doc in docs.items():
         index = kc.sentence_index(doc)
@@ -158,6 +162,9 @@ def merged_rows(
                 continue
             stage_rows = kc.read_assertions(str(path), sentences=index, schema=schema)
             per_stage[spec.name] += len(stage_rows)
+            if spec.name in superseded:
+                continue
+            surviving[spec.name] += len(stage_rows)
             for row in stage_rows:
                 row["stack"] = trial.name
                 rows.append(row)
@@ -180,7 +187,9 @@ def run_report(
     schema: kc.Schema,
 ) -> dict[str, Any]:
     """``run_report.json``. Its top level holds no key that the evaluation's
-    reader takes for a record; the records are the list under ``records``."""
+    reader takes for a record; the records are the list under ``records``.
+    ``rows_by_stage`` holds each stage's true emitted count, even for a stage
+    a later ``replaces`` supersedes (ADR-0005)."""
     return {
         "trial": trial.name,
         "trial_hash": trial_hash,
@@ -218,7 +227,9 @@ def summary(
     schema: kc.Schema,
 ) -> dict[str, Any]:
     """``results/summary.json``: the fixed-key schema of ADR-0003. Metrics a
-    scorer computes join later, as new keys of this same schema."""
+    scorer computes join later, as new keys of this same schema.
+    ``rows_by_stage`` counts only rows surviving into the aggregate
+    (ADR-0005)."""
     stage_seconds = {
         spec.name: round(sum(record.seconds for record in records if record.stage == spec.name), 3)
         for spec in trial.stages
@@ -315,7 +326,8 @@ def run_trial(
             log("  " + record.one_line())
 
     per_stage_rows: dict[str, int] = {spec.name: 0 for spec in trial.stages}
-    rows = merged_rows(trial, runner.schema, docs, outputs, per_stage_rows)
+    surviving_rows: dict[str, int] = {spec.name: 0 for spec in trial.stages}
+    rows = merged_rows(trial, runner.schema, docs, outputs, per_stage_rows, surviving_rows)
     out = repo.out_dir(name)
     written_path = out / "assertions.jsonl"
     kc.write_assertions(rows, str(written_path), require_stack=True)
@@ -341,7 +353,7 @@ def run_trial(
         time.perf_counter() - clock,
         records,
         rows,
-        per_stage_rows,
+        surviving_rows,
         report["type_mismatches"]["total"],
         runner.schema,
     )

@@ -6,8 +6,9 @@ order. One stage names a component, the parameters passed to it (on top of
 the component's defaults), optionally another execution kind, and — for a
 service stage — the service template it talks to. ``reads:`` names the
 earlier stages whose outputs this stage consumes; omitted means "the
-previous stage only". The harness hardcodes no roles, components, services
-or wiring: it executes whatever the trial names.
+previous stage only". ``replaces:`` names earlier stages whose outputs this
+stage supersedes in the aggregate (ADR-0005). The harness hardcodes no
+roles, components, services or wiring: it executes whatever the trial names.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from forge.errors import HarnessError
 from forge.paths import NAME_RE, Repo
 from forge.service import ServiceTemplate, load_services
 
-STAGE_KEYS = frozenset({"stage", "component", "params", "kind", "reads", "service"})
+STAGE_KEYS = frozenset({"stage", "component", "params", "kind", "reads", "service", "replaces"})
 SETTINGS_KEYS = frozenset(
     {"gpus", "job_timeout", "request_timeout", "endpoints", "rdf_namespace", "output"}
 )
@@ -42,6 +43,7 @@ class StageSpec:
     params: dict[str, Any]
     reads: tuple[str, ...]
     service: str | None
+    replaces: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,7 @@ def _resolved_stages(
         raise HarnessError(f"{source}: needs at least one entry under 'stages:'")
     resolved: list[StageSpec] = []
     names: set[str] = set()
+    replaced_by: dict[str, str] = {}
     emits_so_far: dict[str, set[str]] = {}
     for entry in entries:
         if not isinstance(entry, dict):
@@ -125,6 +128,34 @@ def _resolved_stages(
                     seen.append(earlier)
             read_names = tuple(seen)
 
+        replaces = entry.get("replaces")
+        if replaces is None:
+            replaced_names: tuple[str, ...] = ()
+        else:
+            if not isinstance(replaces, list) or not all(
+                isinstance(item, str) for item in replaces
+            ):
+                raise HarnessError(
+                    f"{source}: stage '{name}' replaces must be a list of stage names"
+                )
+            for earlier in replaces:
+                if earlier not in names:
+                    raise HarnessError(
+                        f"{source}: stage '{name}' replaces '{earlier}', which is not an "
+                        "earlier stage of this trial"
+                    )
+                if earlier in replaced_by:
+                    raise HarnessError(
+                        f"{source}: stage '{earlier}' is already replaced by "
+                        f"'{replaced_by[earlier]}'; a stage is replaced by one later stage only"
+                    )
+            seen_replaced: list[str] = []
+            for earlier in replaces:
+                if earlier not in seen_replaced:
+                    replaced_by[earlier] = name
+                    seen_replaced.append(earlier)
+            replaced_names = tuple(seen_replaced)
+
         service = entry.get("service") or component.service
         if kind == "service" and not service:
             raise HarnessError(
@@ -144,6 +175,7 @@ def _resolved_stages(
             params=params,
             reads=read_names,
             service=service,
+            replaces=replaced_names,
         )
         resolved.append(spec)
         names.add(name)

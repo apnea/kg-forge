@@ -74,6 +74,40 @@ def test_reads_must_name_earlier_stages(repo):
         load_trial(write_trial(repo, "t", text), "t")
 
 
+def test_replaces_must_name_earlier_stages(repo):
+    text = BASE + "  - stage: late\n    component: mark\n    replaces: [early]\n"
+    with pytest.raises(HarnessError, match="is not an"):
+        load_trial(write_trial(repo, "t", text), "t")
+    text = BASE + "  - stage: late\n    component: mark\n    replaces: [late]\n"
+    with pytest.raises(HarnessError, match="is not an"):
+        load_trial(write_trial(repo, "t", text), "t")
+    text = BASE + "  - stage: late\n    component: mark\n    replaces: mark\n"
+    with pytest.raises(HarnessError, match="replaces must be a list"):
+        load_trial(write_trial(repo, "t", text), "t")
+
+
+def test_replaces_resolves_dedupes_and_defaults_to_empty(repo):
+    text = (
+        BASE
+        + "  - stage: late\n    component: mark\n    replaces: [mark, mark]\n"
+        + "  - stage: last\n    component: mark\n    replaces: [late]\n"
+    )
+    trial = load_trial(write_trial(repo, "t", text), "t")
+    assert trial.stages[0].replaces == ()
+    assert trial.stages[1].replaces == ("mark",)  # duplicates collapse
+    assert trial.stages[2].replaces == ("late",)
+
+
+def test_a_stage_is_replaced_by_one_later_stage_only(repo):
+    text = (
+        BASE
+        + "  - stage: first\n    component: mark\n    replaces: [mark]\n"
+        + "  - stage: second\n    component: mark\n    replaces: [mark]\n"
+    )
+    with pytest.raises(HarnessError, match="already replaced by 'first'"):
+        load_trial(write_trial(repo, "t", text), "t")
+
+
 def test_a_kind_override_must_be_supported(repo):
     (repo.path("components") / "flexible" / "code").mkdir(parents=True)
     (repo.path("components", "flexible", "component.yaml")).write_text(

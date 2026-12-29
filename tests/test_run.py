@@ -17,9 +17,35 @@ from forge.docker import Docker
 from forge.errors import HarnessError
 from forge.paths import Repo
 from forge.run import SUMMARY_KEYS, resolve_docs, run_trial, type_mismatches
-from forge.stage import StageOptions
+from forge.stage import StageOptions, StageRunner
+from forge.trial import load_trial
 
 READY = "http://localhost:9000/ready"
+
+#: A trial whose last stage replaces the two row-emitting stages before it.
+REPL_TRIAL = (
+    "trial: t_repl\n"
+    "corpus: standin\n"
+    "schema: schema/scierc.json\n"
+    "stages:\n"
+    "  - stage: tie\n"
+    "    component: tie\n"
+    "  - stage: mark\n"
+    "    component: mark\n"
+    "  - stage: bind\n"
+    "    component: bind\n"
+    "    reads: [tie, mark]\n"
+    "  - stage: redo\n"
+    "    component: combo\n"
+    "    reads: [tie, mark]\n"
+    "    replaces: [tie, mark]\n"
+)
+
+
+def write_repl_trial(repo: Repo) -> None:
+    path = repo.trial_path("t_repl")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(REPL_TRIAL, encoding="utf-8")
 
 
 def run(repo: Repo, name: str, docker: Docker, lines: list[str], docs=None, **options):
@@ -223,6 +249,37 @@ def test_a_mixed_output_stage_is_one_invocation(fake_docker, docker, repo, lines
     ]
     assert {row["component"] for row in merged} == {"combo"}
     assert sorted(row["record_type"] for row in merged) == ["entity"] * 3 + ["relation"] * 3
+
+
+def test_a_replaces_stage_supersedes_the_stages_it_names(fake_docker, docker, repo, lines):
+    write_repl_trial(repo)
+    assert run(repo, "t_repl", docker, lines) == 0
+    rows = [
+        json.loads(line)
+        for line in (repo.out_dir("t_repl") / "assertions.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.strip()
+    ]
+    assert {row["component"] for row in rows} == {"bind", "combo"}  # tie and mark are superseded
+    assert sorted(row["record_type"] for row in rows) == ["entity"] * 3 + ["relation"] * 6
+    summary = json.loads(repo.results_path("t_repl").read_text(encoding="utf-8"))
+    assert summary["rows"] == 9
+    assert summary["rows_by_stage"] == {"tie": 0, "mark": 0, "bind": 3, "redo": 6}
+    assert report_of(repo, "t_repl")["rows_by_stage"] == {
+        "tie": 1,
+        "mark": 3,
+        "bind": 3,
+        "redo": 6,
+    }
+
+
+def test_the_resolved_config_serializes_replaces_only_when_set(fake_docker, docker, repo):
+    write_repl_trial(repo)
+    with_replaces = StageRunner(repo, load_trial(repo, "t_repl")).resolved_config()
+    assert with_replaces["stages"][3]["replaces"] == ["tie", "mark"]
+    without = StageRunner(repo, load_trial(repo, "t1")).resolved_config()
+    assert all("replaces" not in entry for entry in without["stages"])
 
 
 def test_each_stage_gets_the_files_of_the_types_it_consumes(fake_docker, docker, repo, lines):
